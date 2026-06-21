@@ -2,7 +2,7 @@
 
 namespace Shipsa\DhlSdk\Http;
 
-use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\Client;
 use Ramsey\Uuid\Uuid;
 
 class DHLClient
@@ -13,23 +13,41 @@ class DHLClient
     protected string $baseUri;
 
     protected string $lastMessageReference;
+
+    protected Client $client;
     public function __construct(
         protected string $username,
         protected string $password,
         protected bool $testMode
     ) {
         $this->baseUri = $this->testMode ? self::URI_TEST : self::URI_PRODUCTION;
+
+        $this->client = new Client([
+            'base_uri' => $this->baseUri,
+            'auth' => [$this->username, $this->password],
+            'headers' => [
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ],
+        ]);
     }
 
-    public function post(string $uri, array $query): array
+    public function get(string $endpoint, array $query): array
     {
-        $httpClient = new GuzzleClient();
+        $response = $this->client->get($endpoint, [
+            'query' => $query,
+        ]);
 
-        $options = $this->getRequestOptions('POST', $query);
+        return json_decode($response->getBody()->getContents(), true);
+    }
 
-        $response = $httpClient->request('POST', $uri, $options);
+    public function post(string $endpoint, array $payload): array
+    {
+        $response = $this->client->post($endpoint, [
+            'json' => $payload,
+        ]);
 
-        return json_decode((string) $response->getBody(), true);
+        return json_decode($response->getBody()->getContents(), true);
     }
 
     protected function generateMessageReference(): string

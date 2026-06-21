@@ -8,6 +8,7 @@ use Shipsa\DhlSdk\DTO\Package;
 use Shipsa\DhlSdk\DTO\RateAddress;
 use Shipsa\DhlSdk\Exceptions\DHLException;
 use Shipsa\DhlSdk\Http\DHLClient;
+use Shipsa\DhlSdk\ResponseParsers\RateResponseParser;
 use Shipsa\DhlSdk\Responses\RateResponse;
 
 class RateService
@@ -25,6 +26,7 @@ class RateService
     protected bool $nextBusinessDay = false;
 
     protected bool $customsDeclarable = false;
+    protected string $unitOfMeasurement = 'metric';
 
     public function __construct(
         protected DHLClient $client
@@ -81,53 +83,49 @@ class RateService
 
     public function getRates(): array
     {
-        $response = $this->client->post('/rates',$this->prepareQuery());
+        $response = $this->client->get('rates',$this->prepareQuery());
 
-        return $response;
+        return (new RateResponseParser($response))->parse();
     }
 
-    public function getRates2(): array
+    public function getCheapestRate(?string $currency = null): ?RateResponse
     {
-        $response = $this->client->post('/rates',$this->prepareQuery());
+        return collect($this->getRates())
+            ->filter(function (RateResponse $rate) use ($currency) {
 
-        return collect($response['products'] ?? [])->map(fn ($rate) => RateResponse::fromArray($rate))->all();
+                if ($rate->getTotalPrice() <= 0) {
+                    return false;
+                }
+
+                if ($currency !== null && $rate->getCurrency() !== $currency) {
+                    return false;
+                }
+
+                return true;
+
+            })
+            ->sortBy(fn (RateResponse $rate) => $rate->getTotalPrice())
+            ->first();
     }
 
     protected function prepareQuery(): array
     {
         return [
-            'customerDetails' => [
-                'shipperDetails' => [
-                    'postalCode' => $this->originAddress->postalCode,
-                    'cityName' => $this->originAddress->cityName,
-                    'countryCode' => $this->originAddress->countryCode,
-                ],
-                'receiverDetails' => [
-                    'postalCode' => $this->destinationAddress->postalCode,
-                    'cityName' => $this->destinationAddress->cityName,
-                    'countryCode' => $this->destinationAddress->countryCode,
-                ],
-            ],
-
-            'accounts' => [
-                [
-                    'typeCode' => 'shipper',
-                    'number' => $this->accountNumber,
-                ]
-            ],
-
-            'plannedShippingDateAndTime' =>
-                $this->plannedShippingDate?->format('Y-m-d\TH:i:s\GMTP'),
-
-            'unitOfMeasurement' => 'metric',
-
-            'isCustomsDeclarable' => $this->customsDeclarable,
-
-            'nextBusinessDay' => $this->nextBusinessDay,
-
-            'packages' => [
-                $this->package->toArray()
-            ],
+            'accountNumber'     => $this->accountNumber,
+            'originCountryCode' => $this->originAddress->countryCode,
+            'originCityName' => $this->originAddress->cityName,
+            'originPostalCode' => $this->originAddress->postalCode,
+            'destinationCountryCode' => $this->destinationAddress->countryCode,
+            'destinationCityName' => $this->destinationAddress->cityName,
+            'destinationPostalCode' => $this->destinationAddress->postalCode,
+            'weight' => (string) $this->package->weight,
+            'length' => (string) $this->package->length,
+            'height' => (string) $this->package->height,
+            'width' => (string) $this->package->width,
+            'plannedShippingDate' => $this->plannedShippingDate->format('Y-m-d'),
+            'isCustomsDeclarable' => $this->customsDeclarable ? 'true' : 'false',
+            'unitOfMeasurement' => $this->unitOfMeasurement,
+            'nextBusinessDay' => $this->nextBusinessDay ? 'true' : 'false',
         ];
     }
 }

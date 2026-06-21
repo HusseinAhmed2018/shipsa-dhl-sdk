@@ -5,10 +5,14 @@ namespace Shipsa\DhlSdk\DTO;
 class Address
 {
     public function __construct(
-        public string $countryCode,
-        public string $cityName,
-        public string $postalCode,
-        public ?string $addressLine1 = null,
+        protected string $addressLine1,
+        protected string $countryCode,
+        protected string $postalCode,
+        protected string $cityName,
+        protected string $addressLine2 = '',
+        protected string $addressLine3 = '',
+        protected string $countyName = '',
+        protected string $provinceCode = ''
     ) {}
 
     public function toArray(): array
