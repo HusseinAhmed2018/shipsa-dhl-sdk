@@ -8,22 +8,11 @@ class ShipmentResponse
         protected string $trackingNumber,
         protected string $dispatchConfirmationNumber,
         protected ?string $trackingUrl,
+        protected ?string $cancelPickupUrl,
         protected ?string $labelPdf,
         protected array $packages = [],
         protected array $rawResponse = [],
     ) {
-    }
-
-    public static function fromArray(array $response): self
-    {
-        return new self(
-            trackingNumber: data_get($response,'shipmentTrackingNumber'),
-            dispatchConfirmationNumber: data_get($response,'dispatchConfirmationNumber'),
-            trackingUrl: data_get($response,'trackingUrl'),
-            labelPdf: data_get($response,'documents.0.content'),
-            packages: data_get($response,'packages',[]),
-            rawResponse: $response
-        );
     }
 
     public function getTrackingNumber(): string

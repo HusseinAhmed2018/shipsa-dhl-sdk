@@ -8,9 +8,11 @@ use Shipsa\DhlSdk\DTO\Account;
 use Shipsa\DhlSdk\DTO\Address;
 use Shipsa\DhlSdk\DTO\Contact;
 use Shipsa\DhlSdk\DTO\Incoterm;
+use Shipsa\DhlSdk\DTO\LineItem;
 use Shipsa\DhlSdk\DTO\Package;
 use Shipsa\DhlSdk\Exceptions\DHLException;
 use Shipsa\DhlSdk\Http\DHLClient;
+use Shipsa\DhlSdk\ResponseParsers\ShipmentResponseParser;
 use Shipsa\DhlSdk\Responses\ShipmentResponse;
 
 class ShipmentService
@@ -40,15 +42,24 @@ class ShipmentService
 
     protected ?DateTimeInterface $plannedShippingDate = null;
 
+    protected ?float $declaredValue = null;
+    protected ?string $declaredValueCurrency = null;
+    protected array $invoiceDetails = [];
+    protected array $lineItems = [];
+    protected array $outputImageProperties = [];
+
+    protected string $unitOfMeasurement = 'metric';
+
+
     public function __construct(protected DHLClient $client)
     {
     }
 
     public function createShipment(): ShipmentResponse
     {
-        $response = $this->client->post('/shipments', $this->prepareQuery());
+        $response = $this->client->post('shipments', $this->prepareQuery());
 
-        return ShipmentResponse::fromArray($response);
+        return (new ShipmentResponseParser($response))->parse();
     }
 
     public function setPickup(
@@ -148,12 +159,39 @@ class ShipmentService
         return $this;
     }
 
+    public function setCustomsValue(float $value, string $currency = 'SAR'): self
+    {
+        $this->declaredValue = $value;
+        $this->declaredValueCurrency = $currency;
+        return $this;
+    }
+
+    public function setInvoiceDetails(string $number, string $date): self
+    {
+        $this->invoiceDetails = [
+            'number' => $number,
+            'date'   => $date,
+        ];
+        return $this;
+    }
+
+    public function setLineItems(array $items): self
+    {
+        $this->lineItems = $items;
+        return $this;
+    }
+
+    public function setOutputImageProperties(array $properties): self
+    {
+        $this->outputImageProperties = $properties;
+        return $this;
+    }
+
     protected function prepareQuery(): array
     {
-        return [
+        $query = [
 
-            'plannedShippingDateAndTime' =>
-                $this->plannedShippingDate?->format('Y-m-d\TH:i:s\GMTP'),
+            'plannedShippingDateAndTime' => $this->plannedShippingDate->format('Y-m-d\TH:i:s \G\M\TP'),
 
             'pickup' => [
                 'isRequested' => $this->pickupRequested
@@ -186,12 +224,34 @@ class ShipmentService
                     ->values()
                     ->all(),
 
-                'description' => $this->description,
-
+                'unitOfMeasurement' => $this->unitOfMeasurement,
                 'isCustomsDeclarable' => $this->customsDeclarable,
+                'incoterm' => (string) $this->incoterm,
+                'description' => $this->description,
             ],
 
             'valueAddedServices' => [],
         ];
+
+        if ($this->customsDeclarable) {
+            $query['content']['declaredValueCurrency'] = $this->declaredValueCurrency;
+            $query['content']['declaredValue'] = $this->declaredValue;
+
+            if (!empty($this->invoiceDetails) || !empty($this->lineItems)) {
+                $query['content']['exportDeclaration'] = [
+                    'invoice' => $this->invoiceDetails,
+                    'lineItems' => collect($this->lineItems)
+                        ->map(fn(LineItem $item) => $item->toArray())
+                        ->values()
+                        ->all(),
+                ];
+            }
+
+            if (!empty($this->outputImageProperties)) {
+                $query['outputImageProperties'] = $this->outputImageProperties;
+            }
+        }
+
+        return $query;
     }
 }

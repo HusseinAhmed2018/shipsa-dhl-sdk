@@ -17,11 +17,29 @@ class Address
 
     public function toArray(): array
     {
-        return [
-            'countryCode'=>$this->countryCode,
-            'cityName'=>$this->cityName,
-            'postalCode'=>$this->postalCode,
-            'addressLine1'=>$this->addressLine1,
+        $result = [
+            'addressLine1' => $this->addressLine1,
+            'countryCode' => $this->countryCode,
+            'postalCode' => $this->postalCode,
+            'cityName' => $this->cityName,
         ];
+
+        if ($this->addressLine2 !== '') {
+            $result['addressLine2'] = $this->addressLine2;
+        }
+
+        if ($this->addressLine3 !== '') {
+            $result['addressLine3'] = $this->addressLine3;
+        }
+
+        if ($this->countyName !== '') {
+            $result['countyName'] = $this->countyName;
+        }
+
+        if ($this->provinceCode !== '') {
+            $result['provinceCode'] = $this->provinceCode;
+        }
+
+        return $result;
     }
 }
