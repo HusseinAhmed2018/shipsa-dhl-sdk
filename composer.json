@@ -3,6 +3,17 @@
     "description": "PHP and Laravel SDK for integrating DHL shipping services",
     "type": "library",
     "license": "MIT",
+    "keywords": [
+        "dhl",
+        "dhl-express",
+        "shipping",
+        "php",
+        "laravel",
+        "sdk",
+        "api",
+        "courier",
+        "delivery"
+    ],
     "autoload": {
         "psr-4": {
             "Shipsa\\DhlSdk\\": "src/"

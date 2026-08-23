@@ -111,7 +111,7 @@ foreach ($rates as $rate) {
 
 }
 
-$bestRate = $rateService->getCheapestRate($currancy);
+$bestRate = $rateService->getCheapestRate($currency);
 
 $estimatedDays = $bestRate->getEstimatedDays();
 ```
@@ -133,7 +133,7 @@ $shipment = $dhl
     ->setPickup($pickup)
     ->setAccounts($accounts)
     ->setShipperDetails($shipperAddress, $shipperContact)
-    ->setReceiverDetails($receiverAddress, $receiverContact)    ->setPackages($packages)
+    ->setReceiverDetails($receiverAddress, $receiverContact)
     ->setPackages($packages)
     ->setDescription($description)
     ->setIncoterm($incoterm)
@@ -199,7 +199,8 @@ $shipment->getLabelPdf();
 | Customs Declaration | ✅ |
 | DTO Requests | ✅ |
 | Object Responses | ✅ |
-| Tracking | 🚧 |
+| Shipment tracking information | ✅
+| Tracking API | 🚧 |
 | Pickup | 🚧 |
 
 ---
@@ -224,4 +225,5 @@ $shipment->getLabelPdf();
 ---
 
 # License
-MIT
+
+This project is open-sourced software licensed under the MIT license.
